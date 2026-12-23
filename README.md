@@ -62,7 +62,6 @@ Import `postman/VoteSphere.postman_collection.json`, set `adminPassword` and `vo
 | dto | Request and response bodies |
 | config | Security and first admin |
 
-## Likely viva questions
 
 **How is duplicate voting prevented?** `voter_elections` has a unique constraint on
 (election_id, voter_id). The service also checks first to give a friendly message, but the
