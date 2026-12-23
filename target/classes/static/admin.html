@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoteSphere - Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>VoteSphere Admin</h1>
+    <div class="row"><span id="who"></span><button id="logout" class="secondary">Log out</button></div>
+  </header>
+  <main>
+    <nav class="row tabs">
+      <button data-tab="elections">Elections</button>
+      <button data-tab="voters">Voters</button>
+      <button data-tab="results">Results</button>
+    </nav>
+
+    <section id="elections">
+      <form class="card" id="electionForm">
+        <h2>Create election</h2>
+        <label>Title <input name="title" required maxlength="150"></label>
+        <label>Description <textarea name="description" maxlength="1000"></textarea></label>
+        <button type="submit">Create</button>
+      </form>
+      <div id="electionList"></div>
+    </section>
+    <section id="voters" hidden></section>
+    <section id="results" hidden></section>
+  </main>
+  <div id="message" hidden></div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoteSphere - Login</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header><h1>VoteSphere</h1><span>Academic demonstration system</span></header>
+  <main class="narrow">
+    <form class="card" id="loginForm">
+      <h2>Log in</h2>
+      <label>Email <input name="email" type="email" required autocomplete="username"></label>
+      <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+      <button type="submit">Log in</button>
+    </form>
+
+    <form class="card" id="registerForm">
+      <h2>Register as a voter</h2>
+      <label>Full name <input name="fullName" required maxlength="100"></label>
+      <label>Email <input name="email" type="email" required maxlength="150"></label>
+      <label>Password (at least 8 characters)
+        <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <button type="submit">Register</button>
+      <p class="muted">An administrator must approve your account before you can vote.</p>
+    </form>
+  </main>
+  <div id="message" hidden></div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const values = form => Object.fromEntries(new FormData(form));
+
+    document.getElementById('loginForm').onsubmit = event => {
+      event.preventDefault();
+      run(async () => {
+        const user = await api('/api/auth/login', 'POST', values(event.target));
+        location.href = user.role === 'ADMIN' ? '/admin.html' : '/voter.html';
+      });
+    };
+
+    document.getElementById('registerForm').onsubmit = event => {
+      event.preventDefault();
+      const form = event.target;
+      run(async () => {
+        await api('/api/auth/register', 'POST', values(form));
+        form.reset();
+        notify('Registered. You can log in now; voting opens after approval.');
+      });
+    };
+  </script>
+</body>
+</html>

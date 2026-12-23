@@ -1,0 +1,66 @@
+{
+  "info": {
+    "name": "VoteSphere",
+    "description": "Set adminPassword and voterPassword in the collection variables, then run the requests in order with an empty database. Each request that changes data fetches a CSRF token first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "adminEmail", "value": "admin@example.com" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "voterEmail", "value": "voter@example.com" },
+    { "key": "voterPassword", "value": "" },
+    { "key": "csrfToken", "value": "" },
+    { "key": "voterId", "value": "" },
+    { "key": "electionId", "value": "" },
+    { "key": "candidateId", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.request.method !== 'GET') {",
+          "  pm.sendRequest(pm.collectionVariables.get('baseUrl') + '/api/auth/csrf', (err, res) => {",
+          "    pm.collectionVariables.set('csrfToken', res.json().token);",
+          "    pm.request.headers.upsert({ key: 'X-CSRF-TOKEN', value: res.json().token });",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    { "name": "01 Register voter", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/register", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"fullName\":\"Test Voter\",\"email\":\"{{voterEmail}}\",\"password\":\"{{voterPassword}}\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('created', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('voterId', pm.response.json().id);"] } }] },
+    { "name": "02 Admin login", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/login", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('ok', () => pm.response.to.have.status(200));"] } }] },
+    { "name": "03 Approve voter", "request": { "method": "PUT", "url": "{{baseUrl}}/api/admin/voters/{{voterId}}/approval", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"approved\":true}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('ok', () => pm.response.to.have.status(200));"] } }] },
+    { "name": "04 Create election", "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/elections", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"title\":\"Class Representative\",\"description\":\"Demo election\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('created', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('electionId', pm.response.json().id);"] } }] },
+    { "name": "05 Add candidate A", "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/elections/{{electionId}}/candidates", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Candidate A\",\"party\":\"Group A\",\"bio\":\"Profile A\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('created', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('candidateId', pm.response.json().id);"] } }] },
+    { "name": "06 Add candidate B", "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/elections/{{electionId}}/candidates", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Candidate B\",\"party\":\"Group B\",\"bio\":\"Profile B\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('created', () => pm.response.to.have.status(201));"] } }] },
+    { "name": "07 Start election", "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/elections/{{electionId}}/start" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('ok', () => pm.response.to.have.status(200));"] } }] },
+    { "name": "08 Voter login", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/login", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"{{voterEmail}}\",\"password\":\"{{voterPassword}}\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('ok', () => pm.response.to.have.status(200));"] } }] },
+    { "name": "09 Cast vote", "request": { "method": "POST", "url": "{{baseUrl}}/api/voter/elections/{{electionId}}/vote", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"candidateId\":{{candidateId}}}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('created', () => pm.response.to.have.status(201));"] } }] },
+    { "name": "10 Second vote is rejected", "request": { "method": "POST", "url": "{{baseUrl}}/api/voter/elections/{{electionId}}/vote", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"candidateId\":{{candidateId}}}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('conflict', () => pm.response.to.have.status(409));"] } }] },
+    { "name": "11 Voter cannot use admin API", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/voters" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('forbidden', () => pm.response.to.have.status(403));"] } }] },
+    { "name": "12 Results hidden while active", "request": { "method": "GET", "url": "{{baseUrl}}/api/results/{{electionId}}" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('not published', () => pm.response.to.have.status(404));"] } }] },
+    { "name": "13 Admin login again", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/login", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('ok', () => pm.response.to.have.status(200));"] } }] },
+    { "name": "14 Close election", "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/elections/{{electionId}}/close" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('ok', () => pm.response.to.have.status(200));"] } }] },
+    { "name": "15 View results", "request": { "method": "GET", "url": "{{baseUrl}}/api/results/{{electionId}}" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('one vote', () => pm.expect(pm.response.json().totalVotes).to.eql(1));"] } }] }
+  ]
+}
